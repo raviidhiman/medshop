@@ -58,6 +58,65 @@ def get_secret_key():
         return secrets.token_hex(32)
 
 
+def ensure_demo_account(db=None):
+    """Create or refresh the optional demo admin account (off unless configured).
+
+    Set DEMO_ADMIN_PASSWORD (and optionally DEMO_ADMIN_EMAIL, default
+    admin@medstock.local) to enable a ready-to-use verified account. When the
+    variables are missing no demo account exists and the old hardcoded
+    admin/admin123 login stays disabled.
+
+    The demo account never claims existing medicines on its own — point
+    LEGACY_OWNER_EMAIL at its address if you want it to receive the legacy ledger.
+    """
+    from datetime import datetime, timezone
+
+    from werkzeug.security import check_password_hash, generate_password_hash
+
+    password = (os.environ.get("DEMO_ADMIN_PASSWORD") or "").strip()
+    if not password:
+        return None
+    email = (os.environ.get("DEMO_ADMIN_EMAIL") or "admin@medstock.local").strip().lower()
+    name = (os.environ.get("DEMO_ADMIN_NAME") or "Demo Admin").strip() or "Demo Admin"
+    db = db if db is not None else get_db()
+    now = datetime.now(timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds")
+
+    user = db.users.find_one({"email": email})
+    if user:
+        update = {"email_verified": True, "demo_account": True, "updated_at": now}
+        if not check_password_hash(user.get("password_hash", ""), password):
+            update.update({
+                "password_hash": generate_password_hash(password),
+                "password_changed_at": now,
+                "failed_logins": 0,
+                "locked_until": None,
+            })
+            db.users.update_one({"_id": user["_id"]}, {"$set": update, "$inc": {"session_ver": 1}})
+        else:
+            db.users.update_one({"_id": user["_id"]}, {"$set": update})
+            if user.get("locked_until") or user.get("failed_logins"):
+                db.users.update_one({"_id": user["_id"]}, {"$set": {"failed_logins": 0, "locked_until": None}})
+        user = db.users.find_one({"_id": user["_id"]})
+    else:
+        doc = {
+            "name": name, "email": email, "password_hash": generate_password_hash(password),
+            "email_verified": True, "demo_account": True, "created_at": now, "updated_at": now,
+            "last_login_at": None, "failed_logins": 0, "locked_until": None,
+            "session_ver": 1, "password_changed_at": now,
+        }
+        result = db.users.insert_one(doc)
+        doc["_id"] = result.inserted_id
+        user = doc
+
+    owner_email = (os.environ.get("LEGACY_OWNER_EMAIL") or "").strip().lower()
+    if owner_email == email:
+        try:
+            db.medicines.update_many({"user_id": {"$exists": False}}, {"$set": {"user_id": user["_id"]}})
+        except Exception as exc:
+            print(f"[warn] Legacy medicines not moved to the demo account: {exc}")
+    return user
+
+
 def init_db():
     """Create the indexes the app relies on. Safe to call on every start."""
     db = get_db()
@@ -73,4 +132,9 @@ def init_db():
         db.password_resets.create_index("expires_at", expireAfterSeconds=0)
     except Exception as exc:
         print(f"[warn] Index setup skipped: {exc}")
+    try:
+        if ensure_demo_account(db):
+            print("Demo admin account is enabled (DEMO_ADMIN_PASSWORD is set).")
+    except Exception as exc:
+        print(f"[warn] Demo admin account could not be prepared: {exc}")
     print("MongoDB connected. Database ready.")

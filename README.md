@@ -166,7 +166,25 @@ Open http://localhost:5000 and choose **Create an account**.
 | `NOTIFY_EMAIL` | No | Fallback recipient (otherwise each account's own email is used) |
 | `ALERT_HOUR` / `ALERT_MINUTE` | No | Default daily alert time for new accounts (default 09:00) |
 | `LEGACY_OWNER_EMAIL` | No | Account that should receive medicines saved before accounts existed |
+| `DEMO_ADMIN_EMAIL` | No | Email for the optional demo admin, default `admin@medstock.local` |
+| `DEMO_ADMIN_PASSWORD` | No | **Enables the demo admin only when set.** Leave empty to keep it off. |
+| `DEMO_ADMIN_NAME` | No | Display name for the demo admin, default `Demo Admin` |
 | `PORT` | No | Server port (default 5000) |
+
+### Optional demo admin (dummy credentials)
+
+The old hardcoded `admin / admin123` login stays disabled. To get a ready-to-use dummy account again, set these on the host (or before `python app.py`):
+
+```bash
+DEMO_ADMIN_EMAIL=admin@medstock.local   # default if omitted
+DEMO_ADMIN_PASSWORD=admin123            # any password you choose; enables the account
+```
+
+On startup the app creates (or refreshes) that verified account, so you can sign in at `/login` with `admin@medstock.local` / `admin123` without needing an OTP email. Notes:
+
+- Only enabled when `DEMO_ADMIN_PASSWORD` is non-empty; with it unset no demo account exists.
+- The demo account starts with an empty inventory and does **not** take over existing medicines. To hand it the pre-account ledger too, set `LEGACY_OWNER_EMAIL=admin@medstock.local`.
+- Because the credentials are shared and simple, use it for testing/demo only, and unset `DEMO_ADMIN_PASSWORD` (and delete that user in MongoDB) before real use.
 
 Email sender, recipient and alert time can be changed per account on the **Email & account settings** page. Verification and reset codes are always sent from the server sender, so `GMAIL_ADDRESS` / `GMAIL_PASSWORD` must be set for registration to work.
 

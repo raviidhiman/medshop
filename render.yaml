@@ -26,3 +26,10 @@ services:
         value: "0"
       - key: LEGACY_OWNER_EMAIL
         sync: false
+      # Optional demo login: leave DEMO_ADMIN_PASSWORD empty to disable it.
+      - key: DEMO_ADMIN_EMAIL
+        value: "admin@medstock.local"
+      - key: DEMO_ADMIN_NAME
+        value: "Demo Admin"
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
