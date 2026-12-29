@@ -1,0 +1,41 @@
+{% extends "auth_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Create account — MedStock Pro{% endblock %}
+
+{% block aside_title %}Open your shop's ledger in two steps.{% endblock %}
+
+{% block card %}
+<span class="auth-step">Step 1 of 2 · Account details</span>
+<h2>Create your account</h2>
+<p class="login-intro">Register with your email. We'll send a 6-digit code to confirm the address is yours.</p>
+
+{% include "_flash.html" %}
+
+<form class="login-form" method="POST" action="{{ url_for('register') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div>
+    <label for="name">Full name</label>
+    <input type="text" id="name" name="name" value="{{ form.name }}" placeholder="e.g. Ravi Dhiman" autocomplete="name" maxlength="80" required autofocus>
+  </div>
+  <div>
+    <label for="email">Email address</label>
+    <input type="email" id="email" name="email" value="{{ form.email }}" placeholder="you@yourshop.com" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required>
+  </div>
+  <div>
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" placeholder="Create a strong password" autocomplete="new-password" minlength="8" maxlength="128" required>
+    <ul class="form-hint-list">
+      <li>At least 8 characters</li>
+      <li>Uppercase and lowercase letters and a number</li>
+      <li>Not your name, email or a common password</li>
+    </ul>
+  </div>
+  <div>
+    <label for="confirm_password">Confirm password</label>
+    <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat your password" autocomplete="new-password" minlength="8" maxlength="128" required>
+  </div>
+  <button type="submit" class="btn btn-primary login-submit">Send verification code {{ icon('arrow-right', 16) }}</button>
+</form>
+
+<p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+{% endblock %}

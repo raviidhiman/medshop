@@ -1,83 +1,28 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0a2a23">
-<title>Sign in — MedStock Pro</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a2a23'/%3E%3Cpath d='M16 9v14M9 16h14' stroke='%23f4f2e9' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='medstock.css') }}">
-</head>
-<body>
+{% extends "auth_base.html" %}
 {% from "_icons.html" import icon %}
-<div class="login-page">
-  <aside class="login-aside">
-    <div>
-      <div class="brand">
-        <span class="brand-mark">{{ icon('cross', 20) }}</span>
-        <span>
-          <span class="brand-name">MedStock <em>Pro</em></span>
-          <span class="brand-sub">medical shop inventory</span>
-        </span>
-      </div>
-      <h1>Know what is on every shelf, and what expires next.</h1>
-      <p>An inventory ledger for medical shops: stock counts, expiry dates and a daily email alert, in one place.</p>
-      <ul class="login-points">
-        <li>{{ icon('package', 17) }} Stock counts with low-stock flags</li>
-        <li>{{ icon('calendar', 17) }} Expiry dates checked against today</li>
-        <li>{{ icon('send', 17) }} Daily alert email when something needs attention</li>
-      </ul>
+{% block title %}Sign in — MedStock Pro{% endblock %}
+
+{% block card %}
+<h2>Sign in</h2>
+<p class="login-intro">Use the email address and password for your account.</p>
+
+{% include "_flash.html" %}
+
+<form class="login-form" method="POST" action="{{ url_for('login') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div>
+    <label for="email">Email address</label>
+    <input type="email" id="email" name="email" value="{{ email or '' }}" placeholder="you@yourshop.com" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required autofocus>
+  </div>
+  <div>
+    <div class="label-row">
+      <label for="password">Password</label>
+      <a class="label-link" href="{{ url_for('forgot_password') }}">Forgot password?</a>
     </div>
-    <div class="login-foot">MedStock Pro · stock &amp; expiry ledger</div>
-  </aside>
+    <input type="password" id="password" name="password" placeholder="Your password" autocomplete="current-password" required>
+  </div>
+  <button type="submit" class="btn btn-primary login-submit">Sign in {{ icon('arrow-right', 16) }}</button>
+</form>
 
-  <main class="login-main">
-    <div class="login-card">
-      <div class="login-mobile-brand">
-        <span class="brand-mark">{{ icon('cross', 20) }}</span>
-        <span>
-          <span class="brand-name">MedStock <em>Pro</em></span>
-          <span class="brand-sub">medical shop inventory</span>
-        </span>
-      </div>
-
-      <h2>Sign in</h2>
-      <p class="login-intro">Use your shop account to open the inventory.</p>
-
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          <div class="flash-messages" style="margin-top:18px; margin-bottom:-6px;" role="alert">
-            {% for cat, msg in messages %}
-              <div class="flash {{ cat }}">
-                {{ icon('alert-circle', 17) }}
-                <span>{{ msg }}</span>
-              </div>
-            {% endfor %}
-          </div>
-        {% endif %}
-      {% endwith %}
-
-      <form class="login-form" method="POST">
-        <div>
-          <label for="username">Username</label>
-          <input type="text" id="username" name="username" placeholder="Your username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
-        </div>
-        <div>
-          <label for="password">Password</label>
-          <input type="password" id="password" name="password" placeholder="Your password" autocomplete="current-password" required>
-        </div>
-        <button type="submit" class="btn btn-primary login-submit">Sign in {{ icon('arrow-right', 16) }}</button>
-      </form>
-
-      <div class="login-hint">
-        <span class="hint-label">demo login</span>
-        <p>Username <code>admin</code> &nbsp;·&nbsp; Password <code>admin123</code></p>
-      </div>
-    </div>
-  </main>
-</div>
-</body>
-</html>
+<p class="auth-switch">New to MedStock Pro? <a href="{{ url_for('register') }}">Create an account</a></p>
+{% endblock %}

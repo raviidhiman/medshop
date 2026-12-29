@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
 {% block title %}Email settings — MedStock Pro{% endblock %}
-{% block page_title %}Email &amp; alert settings{% endblock %}
+{% block page_title %}Email &amp; account settings{% endblock %}
 
 {% block topbar_actions %}
 <a href="{{ url_for('dashboard') }}" class="btn btn-secondary btn-sm">{{ icon('arrow-left', 15) }} Dashboard</a>
@@ -15,63 +15,114 @@
     <span class="status-dot" aria-hidden="true"></span>
     <div class="scheduler-copy">
       <strong>Daily alert is scheduled</strong>
-      <p>The scheduler checks inventory every day at <strong>{{ '%02d:%02d'|format(alert_hour, alert_minute) }}</strong> (24-hour, server time) and emails you only when something needs attention.</p>
+      <p>This account's inventory is checked every day at <strong>{{ '%02d:%02d'|format(alert_hour, alert_minute) }}</strong> (24-hour, server time), and an email is sent only when something needs attention.</p>
     </div>
     <form method="POST" action="{{ url_for('send_alert') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="btn btn-secondary btn-sm">{{ icon('send', 14) }} Send now</button>
     </form>
   </div>
 
-  <!-- Gmail configuration -->
-  <section class="card" aria-labelledby="gmail-heading">
+  <!-- Alert delivery for this account -->
+  <section class="card" id="alerts" aria-labelledby="alerts-heading">
     <div class="card-header">
-      <span class="card-title" id="gmail-heading">{{ icon('mail', 17) }} Gmail configuration</span>
+      <span class="card-title" id="alerts-heading">{{ icon('mail', 17) }} Alert email delivery</span>
+      {% if server_sender %}
+        <span class="pill pill-ok">Server sender ready</span>
+      {% else %}
+        <span class="pill pill-low">Server sender not set</span>
+      {% endif %}
     </div>
     <div class="card-body">
       <form method="POST" action="{{ url_for('settings') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-grid">
           <div class="form-group full">
-            <label for="gmail">Sender Gmail address</label>
-            <input type="email" id="gmail" name="gmail" value="{{ gmail if gmail != 'your_gmail@gmail.com' else '' }}" placeholder="yourshop@gmail.com" autocomplete="off" required>
+            <label for="gmail">Sender Gmail address <span class="label-optional">optional</span></label>
+            <input type="email" id="gmail" name="gmail" value="{{ gmail }}" placeholder="Leave blank to use the server sender" autocomplete="off" maxlength="254">
+            <span class="field-hint">Leave blank to send from the server's shop address (the same sender that delivers verification codes). Fill it in to send from your own Gmail instead.</span>
           </div>
 
           <div class="form-group full">
             <label for="gmail-password">Gmail app password</label>
-            <input type="password" id="gmail-password" name="password" placeholder="16-character app password" autocomplete="new-password" required>
-            <span class="field-hint">Not your regular Gmail password — see the steps below to create an app password.</span>
+            <input type="password" id="gmail-password" name="password" placeholder="{{ 'Saved — leave blank to keep the current password' if has_saved_password else '16-character app password' }}" autocomplete="new-password" maxlength="64">
+            <span class="field-hint">{% if has_saved_password %}A password is saved for your sender. Enter a new one only if you want to replace it.{% else %}Only needed when you enter your own sender Gmail above. Stored encrypted and never shown again.{% endif %}</span>
           </div>
 
           <div class="form-group full">
             <label for="notify-email">Send alerts to</label>
-            <input type="email" id="notify-email" name="notify_email" value="{{ notify }}" placeholder="owner@yourshop.com" autocomplete="off" required>
-            <span class="field-hint">Recipient inbox for daily alerts and manual reports.</span>
+            <input type="email" id="notify-email" name="notify_email" value="{{ notify }}" placeholder="{{ notify_default }}" autocomplete="off" maxlength="254" required>
+            <span class="field-hint">Recipient inbox for daily alerts and manual reports. Defaults to your account email.</span>
           </div>
 
           <div class="form-group">
             <label for="alert-hour">Alert hour (0–23)</label>
-            <input type="number" id="alert-hour" name="alert_hour" value="{{ alert_hour }}" min="0" max="23" inputmode="numeric">
+            <input type="number" id="alert-hour" name="alert_hour" value="{{ alert_hour }}" min="0" max="23" inputmode="numeric" required>
             <span class="field-hint">24-hour clock, e.g. 9 is 09:00 and 18 is 18:00.</span>
           </div>
 
           <div class="form-group">
             <label for="alert-minute">Alert minute (0–59)</label>
-            <input type="number" id="alert-minute" name="alert_minute" value="{{ alert_minute }}" min="0" max="59" inputmode="numeric">
+            <input type="number" id="alert-minute" name="alert_minute" value="{{ alert_minute }}" min="0" max="59" inputmode="numeric" required>
             <span class="field-hint">e.g. 0 for :00, 30 for :30.</span>
           </div>
         </div>
 
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary">{{ icon('save', 16) }} Save settings</button>
+          <button type="submit" class="btn btn-primary">{{ icon('save', 16) }} Save alert settings</button>
         </div>
       </form>
     </div>
     <div class="card-foot">
-      <p class="field-hint" style="margin-top: 0;">Values saved here apply to this running server. On Render, add the same values as environment variables so they survive a redeploy — see the note at the bottom of this page.</p>
+      <p class="field-hint card-foot-note">These settings belong to your account only and are stored with it — no other user can see or change them.</p>
+    </div>
+  </section>
+
+  <!-- Account & security -->
+  <section class="card section-gap" id="account" aria-labelledby="account-heading">
+    <div class="card-header">
+      <span class="card-title" id="account-heading">{{ icon('shield', 17) }} Account &amp; security</span>
+    </div>
+    <div class="card-body">
+      <div class="account-meta">
+        <div class="account-field">
+          <label>Name</label>
+          <span>{{ g.user.name }}</span>
+        </div>
+        <div class="account-field">
+          <label>Email</label>
+          <span>{{ g.user.email }} <span class="pill pill-ok">Verified</span></span>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('change_password') }}" class="account-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-section form-section-inline"><strong>Change password</strong></div>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="current_password">Current password</label>
+            <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+          </div>
+          <div class="form-group">
+            <label for="new_password">New password</label>
+            <input type="password" id="new_password" name="new_password" autocomplete="new-password" minlength="8" maxlength="128" required>
+            <span class="field-hint">At least 8 characters with uppercase, lowercase and a number.</span>
+          </div>
+          <div class="form-group">
+            <label for="confirm_password">Confirm new password</label>
+            <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" minlength="8" maxlength="128" required>
+            <span class="field-hint">Changing your password signs out every other device.</span>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">{{ icon('key', 16) }} Update password</button>
+        </div>
+      </form>
     </div>
   </section>
 
   <!-- How alerts work -->
-  <section class="card" style="margin-top: 16px;" aria-labelledby="how-heading">
+  <section class="card section-gap" aria-labelledby="how-heading">
     <div class="card-header">
       <span class="card-title" id="how-heading">{{ icon('clock', 17) }} How automatic alerts work</span>
     </div>
@@ -87,29 +138,29 @@
         <div class="step">
           <span class="step-num">2</span>
           <div>
-            <strong>At your chosen time it scans the inventory</strong>
-            <p>Every 60 seconds the thread checks the clock. When the alert time arrives, it queries MongoDB for expired, out-of-stock, low-stock and expiring-soon medicines.</p>
+            <strong>At your chosen time it scans your inventory</strong>
+            <p>Every 60 seconds the thread checks the clock. When an account's alert time arrives, it queries that account's medicines for expired, out-of-stock, low-stock and expiring-soon items — nobody else's.</p>
           </div>
         </div>
         <div class="step">
           <span class="step-num">3</span>
           <div>
             <strong>It emails only when something needs attention</strong>
-            <p>If every medicine is healthy, no email is sent. When issues are found, a single digest lists each group in its own table.</p>
+            <p>If every medicine in the account is healthy, no email is sent. When issues are found, a single digest lists each group in its own table.</p>
           </div>
         </div>
         <div class="step">
           <span class="step-num">4</span>
           <div>
-            <strong>At most one alert email per day</strong>
-            <p>After sending, the scheduler notes the date and does not send another automatic alert until the next day. “Send now” always sends immediately if there is something to report.</p>
+            <strong>At most one alert email per day per account</strong>
+            <p>After sending, the scheduler notes the date for that account and does not send another automatic alert until the next day. “Send now” always sends immediately if there is something to report.</p>
           </div>
         </div>
       </div>
 
       <div class="callout">
         <strong>An email is triggered when</strong>
-        <div class="rule-list" style="margin-top: 10px;">
+        <div class="rule-list">
           <div class="rule-item is-danger">{{ icon('package', 15) }} <span>Any medicine has <strong>quantity = 0</strong> — out of stock</span></div>
           <div class="rule-item is-danger">{{ icon('expired', 15) }} <span>Any medicine’s <strong>expiry date has passed</strong></span></div>
           <div class="rule-item is-warn">{{ icon('alert', 15) }} <span>Any medicine has <strong>quantity of 10 or fewer</strong> — low stock (with stock remaining)</span></div>
@@ -120,7 +171,7 @@
   </section>
 
   <!-- Gmail app password guide -->
-  <section class="card" style="margin-top: 16px;" aria-labelledby="guide-heading">
+  <section class="card section-gap" aria-labelledby="guide-heading">
     <div class="card-header">
       <span class="card-title" id="guide-heading">{{ icon('key', 17) }} How to get a Gmail app password</span>
     </div>
@@ -157,13 +208,13 @@
       </div>
 
       <div class="callout">
-        <strong>For Render deployment</strong> — add these in the Render dashboard under Environment so they persist after a redeploy:
+        <strong>For Render deployment</strong> — add these in the Render dashboard under Environment so they persist after a redeploy. <code>GMAIL_ADDRESS</code> and <code>GMAIL_PASSWORD</code> are the server sender used for verification codes and as the default alert sender.
         <div class="code-list">
+          <code>MONGO_URI</code>
           <code>GMAIL_ADDRESS</code>
           <code>GMAIL_PASSWORD</code>
-          <code>NOTIFY_EMAIL</code>
-          <code>ALERT_HOUR</code>
-          <code>ALERT_MINUTE</code>
+          <code>SECRET_KEY</code>
+          <code>SESSION_COOKIE_SECURE</code>
         </div>
       </div>
     </div>

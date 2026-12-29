@@ -1,0 +1,27 @@
+{% extends "auth_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Verify your email — MedStock Pro{% endblock %}
+
+{% block card %}
+<span class="auth-step">Step 2 of 2 · Verify your email</span>
+<h2>Check your inbox</h2>
+<p class="login-intro">Enter the 6-digit code we sent to <strong>{{ email }}</strong>. The code expires in 10 minutes.</p>
+
+{% include "_flash.html" %}
+
+<form class="login-form" method="POST" action="{{ url_for('verify_otp') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div>
+    <label for="otp">Verification code</label>
+    <input class="otp-input" type="text" id="otp" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" spellcheck="false" required autofocus>
+  </div>
+  <button type="submit" class="btn btn-primary login-submit">{{ icon('check', 16) }} Verify email &amp; create account</button>
+</form>
+
+<form class="auth-inline-form" method="POST" action="{{ url_for('resend_otp') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="btn btn-secondary btn-full">{{ icon('refresh', 15) }} Send a new code</button>
+</form>
+
+<p class="auth-switch"><a href="{{ url_for('register') }}">Use a different email</a> &nbsp;·&nbsp; <a href="{{ url_for('login') }}">Back to sign in</a></p>
+{% endblock %}

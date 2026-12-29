@@ -50,6 +50,7 @@
       <p>{{ flag_count }} flag{{ '' if flag_count == 1 else 's' }} need attention. Open a category to see the medicines behind it, or send the digest to your inbox.</p>
     </div>
     <form method="POST" action="{{ url_for('send_alert') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="btn btn-secondary btn-sm">{{ icon('mail', 15) }} Send alert email</button>
     </form>
   </div>
@@ -77,6 +78,7 @@
       <p>No medicine is out of stock, low on stock, expired, or expiring in the next 30 days.</p>
     </div>
     <form method="POST" action="{{ url_for('send_alert') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="btn btn-secondary btn-sm">{{ icon('mail', 15) }} Send report</button>
     </form>
   </div>

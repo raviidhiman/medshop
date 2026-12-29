@@ -9,11 +9,14 @@
 
 {% block content %}
 <div class="toolbar">
-  <div class="search-box" id="live-search-box">
+  <div class="search-box" id="live-search-box"
+       data-search-url="{{ url_for('api_search') }}"
+       data-edit-base="{{ url_for('medicines') }}/edit/"
+       data-list-url="{{ url_for('medicines') }}">
     <span class="search-icon">{{ icon('search', 17) }}</span>
-    <label for="live-search" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Search medicines</label>
-    <input type="text" id="live-search" placeholder="Search by name or manufacturer" value="{{ search }}" autocomplete="off" aria-label="Search medicines by name or manufacturer">
-    <div id="search-results" class="search-results" style="display:none;" role="listbox" aria-label="Search results"></div>
+    <label for="live-search" class="sr-only">Search medicines</label>
+    <input type="text" id="live-search" placeholder="Search by name or manufacturer" value="{{ search }}" autocomplete="off" maxlength="80" aria-label="Search medicines by name or manufacturer">
+    <div id="search-results" class="search-results" role="listbox" aria-label="Search results" hidden></div>
   </div>
 
   <nav class="filter-tabs" aria-label="Filter medicines">
@@ -64,7 +67,7 @@
             <span class="pill pill-ok">{{ m.quantity }}</span>
           {% endif %}
         </td>
-        <td><span class="date-cell" {% if m.expiry_date < today %}style="color: var(--red);"{% endif %}>{{ m.expiry_date }}</span></td>
+        <td><span class="date-cell {% if m.expiry_date < today %}is-expired{% endif %}">{{ m.expiry_date }}</span></td>
         <td>
           {% if m.expiry_date < today %}
             <span class="pill pill-expired">Expired</span>
@@ -79,8 +82,9 @@
         <td class="col-actions">
           <div class="row-actions">
             <a href="{{ url_for('edit_medicine', med_id=m._id) }}" class="btn btn-ghost btn-icon" title="Edit {{ m.name }}" aria-label="Edit {{ m.name }}">{{ icon('edit', 16) }}</a>
-            <form method="POST" action="{{ url_for('delete_medicine', med_id=m._id) }}" onsubmit="return confirm('Delete this medicine? This cannot be undone.');">
-              <button type="submit" class="btn btn-ghost btn-icon" style="color: var(--red);" title="Delete {{ m.name }}" aria-label="Delete {{ m.name }}">{{ icon('trash', 16) }}</button>
+            <form method="POST" action="{{ url_for('delete_medicine', med_id=m._id) }}" data-confirm="Delete this medicine? This cannot be undone.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-ghost btn-icon btn-icon-danger" title="Delete {{ m.name }}" aria-label="Delete {{ m.name }}">{{ icon('trash', 16) }}</button>
             </form>
           </div>
         </td>
@@ -90,7 +94,7 @@
         <td colspan="7" class="td-empty">
           <div class="empty-state">
             <div class="empty-icon">{{ icon('pill', 20) }}</div>
-            <strong>No medicines found</strong>
+            <strong>{% if search or filter != 'all' %}No medicines found{% else %}Your inventory is empty{% endif %}</strong>
             <p>{% if search or filter != 'all' %}Try a different search or filter, or <a href="{{ url_for('medicines') }}">clear the filters</a>.{% else %}Add your first medicine to start the ledger.{% endif %}</p>
             <a href="{{ url_for('add_medicine') }}" class="btn btn-primary btn-sm">{{ icon('plus', 15) }} Add medicine</a>
           </div>
@@ -106,7 +110,7 @@
   {% for m in medicines %}
   <article class="med-card">
     <div class="med-card-top">
-      <div style="flex: 1; min-width: 0;">
+      <div class="med-card-title-wrap">
         <div class="med-card-name">{{ m.name }}</div>
         <div class="med-card-mfg">{{ m.get('manufacturer') or '—' }}</div>
       </div>
@@ -137,7 +141,7 @@
       </div>
       <div class="med-card-field">
         <label>expiry date</label>
-        <span class="date-cell" {% if m.expiry_date < today %}style="color: var(--red);"{% endif %}>{{ m.expiry_date }}</span>
+        <span class="date-cell {% if m.expiry_date < today %}is-expired{% endif %}">{{ m.expiry_date }}</span>
       </div>
       <div class="med-card-field">
         <label>status</label>
@@ -153,7 +157,8 @@
 
     <div class="med-card-actions">
       <a href="{{ url_for('edit_medicine', med_id=m._id) }}" class="btn btn-secondary btn-sm">{{ icon('edit', 14) }} Edit</a>
-      <form method="POST" action="{{ url_for('delete_medicine', med_id=m._id) }}" onsubmit="return confirm('Delete this medicine? This cannot be undone.');">
+      <form method="POST" action="{{ url_for('delete_medicine', med_id=m._id) }}" data-confirm="Delete this medicine? This cannot be undone.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-danger btn-sm">{{ icon('trash', 14) }} Delete</button>
       </form>
     </div>
@@ -162,92 +167,11 @@
   <div class="card">
     <div class="empty-state">
       <div class="empty-icon">{{ icon('pill', 20) }}</div>
-      <strong>No medicines found</strong>
+      <strong>{% if search or filter != 'all' %}No medicines found{% else %}Your inventory is empty{% endif %}</strong>
       <p>{% if search or filter != 'all' %}Try a different search or filter, or <a href="{{ url_for('medicines') }}">clear the filters</a>.{% else %}Add your first medicine to start the ledger.{% endif %}</p>
       <a href="{{ url_for('add_medicine') }}" class="btn btn-primary btn-sm">{{ icon('plus', 15) }} Add medicine</a>
     </div>
   </div>
   {% endfor %}
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-(function () {
-  const input = document.getElementById('live-search');
-  const box = document.getElementById('live-search-box');
-  const results = document.getElementById('search-results');
-  let timer;
-
-  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const pill = (cls, label) => `<span class="pill ${cls}">${label}</span>`;
-
-  function hide() { results.style.display = 'none'; results.innerHTML = ''; }
-
-  function render(items, query) {
-    const list = items.map((m) => {
-      const meta = [m.manufacturer, m.category].filter(Boolean).map(esc).join(' · ');
-      const status = m.is_expired ? pill('pill-expired', 'Expired') : m.is_low ? pill('pill-low', 'Low stock') : pill('pill-ok', 'In stock');
-      return `
-        <div class="search-result-item" role="option" tabindex="0" data-href="/medicines/edit/${encodeURIComponent(m.id)}">
-          <div style="min-width:0;flex:1;">
-            <div class="search-result-name">${esc(m.name)}</div>
-            <div class="search-result-meta">${meta || '&nbsp;'}</div>
-          </div>
-          <div class="search-result-side">
-            <span class="price">₹${Number(m.price).toFixed(2)}</span>
-            ${status}
-          </div>
-        </div>`;
-    }).join('');
-    results.innerHTML = list + `
-      <div class="search-result-item" role="option" tabindex="0" data-href="/medicines?search=${encodeURIComponent(query)}" style="justify-content:center;">
-        <span class="search-result-meta">See all results for “${esc(query)}”</span>
-      </div>`;
-    results.style.display = 'block';
-  }
-
-  results.addEventListener('click', (e) => {
-    const row = e.target.closest('[data-href]');
-    if (row) window.location = row.dataset.href;
-  });
-  results.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      const row = e.target.closest('[data-href]');
-      if (row) { e.preventDefault(); window.location = row.dataset.href; }
-    }
-  });
-
-  input.addEventListener('input', () => {
-    clearTimeout(timer);
-    const q = input.value.trim();
-    if (!q) { hide(); return; }
-    timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-        if (!res.ok) { hide(); return; }
-        const data = await res.json();
-        if (input.value.trim() !== q) return;
-        if (!Array.isArray(data) || !data.length) {
-          results.innerHTML = '<div class="search-result-empty">No medicines match “' + esc(q) + '”.</div>';
-          results.style.display = 'block';
-          return;
-        }
-        render(data, q);
-      } catch (err) { hide(); }
-    }, 240);
-  });
-
-  document.addEventListener('click', (e) => { if (!box.contains(e.target)) hide(); });
-
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const q = input.value.trim();
-      window.location = q ? `/medicines?search=${encodeURIComponent(q)}` : '/medicines';
-    }
-    if (e.key === 'Escape') hide();
-  });
-})();
-</script>
 {% endblock %}

@@ -18,6 +18,7 @@
     </div>
     <div class="card-body">
       <form method="POST" action="{% if edit %}{{ url_for('edit_medicine', med_id=med_id) }}{% else %}{{ url_for('add_medicine') }}{% endif %}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-grid">
 
           <div class="form-section">
@@ -101,7 +102,8 @@
       <strong>Remove this medicine</strong>
       <p>Deleting removes the medicine from the ledger for good. Stock and expiry flags will no longer include it.</p>
     </div>
-    <form method="POST" action="{{ url_for('delete_medicine', med_id=med_id) }}" onsubmit="return confirm('Permanently delete this medicine?');">
+    <form method="POST" action="{{ url_for('delete_medicine', med_id=med_id) }}" data-confirm="Permanently delete this medicine?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="btn btn-danger">{{ icon('trash', 15) }} Delete medicine</button>
     </form>
   </div>

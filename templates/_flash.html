@@ -1,0 +1,13 @@
+{% from "_icons.html" import icon %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-messages" role="status">
+      {% for cat, msg in messages %}
+        <div class="flash {{ cat }}">
+          {{ icon('check-circle' if cat == 'success' else 'alert-circle', 17) }}
+          <span>{{ msg }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}

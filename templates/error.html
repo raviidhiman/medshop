@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a2a23">
+<title>{{ title }} — MedStock Pro</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a2a23'/%3E%3Cpath d='M16 9v14M9 16h14' stroke='%23f4f2e9' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='medstock.css') }}">
+</head>
+<body>
+{% from "_icons.html" import icon %}
+<main class="error-page">
+  <div class="error-card">
+    <a class="brand" href="{{ url_for('dashboard') if g.user else url_for('login') }}">
+      <span class="brand-mark">{{ icon('cross', 20) }}</span>
+      <span>
+        <span class="brand-name">MedStock <em>Pro</em></span>
+        <span class="brand-sub">medical shop inventory</span>
+      </span>
+    </a>
+    <div class="error-code">{{ code }}</div>
+    <h1>{{ title }}</h1>
+    <p>{{ message }}</p>
+    <div class="error-actions">
+      {% if g.user %}
+      <a href="{{ url_for('dashboard') }}" class="btn btn-primary">{{ icon('arrow-left', 15) }} Back to dashboard</a>
+      {% else %}
+      <a href="{{ url_for('login') }}" class="btn btn-primary">{{ icon('arrow-left', 15) }} Back to sign in</a>
+      {% endif %}
+    </div>
+  </div>
+</main>
+</body>
+</html>

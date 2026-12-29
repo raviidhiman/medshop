@@ -10,6 +10,10 @@ services:
         value: "3.12.5"
       - key: MONGO_URI
         sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
       - key: GMAIL_ADDRESS
         sync: false
       - key: GMAIL_PASSWORD
@@ -20,3 +24,5 @@ services:
         value: "9"
       - key: ALERT_MINUTE
         value: "0"
+      - key: LEGACY_OWNER_EMAIL
+        sync: false

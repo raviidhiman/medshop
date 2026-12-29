@@ -16,7 +16,7 @@
 {% from "_icons.html" import icon %}
 {% set active_filter = request.args.get('filter', 'all') if request.endpoint == 'medicines' else '' %}
 
-<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="overlay" id="overlay" data-sidebar-close></div>
 
 <aside class="sidebar" id="sidebar" aria-label="Main navigation">
   <div class="sidebar-head">
@@ -27,7 +27,7 @@
         <span class="brand-sub">medical shop inventory</span>
       </span>
     </a>
-    <button type="button" class="sidebar-close" onclick="closeSidebar()" aria-label="Close menu">{{ icon('close', 18) }}</button>
+    <button type="button" class="sidebar-close" data-sidebar-close aria-label="Close menu">{{ icon('close', 18) }}</button>
   </div>
 
   <nav class="sidebar-nav">
@@ -49,7 +49,7 @@
     </a>
 
     <div class="nav-label">manage</div>
-    <a href="{{ url_for('add_medicine') }}" class="nav-link {% if request.endpoint == 'add_medicine' %}active{% endif %}" {% if request.endpoint == 'add_medicine' %}aria-current="page"{% endif %}>
+    <a href="{{ url_for('add_medicine') }}" class="nav-link {% if request.endpoint == 'add_medicine' or request.endpoint == 'edit_medicine' %}active{% endif %}" {% if request.endpoint == 'add_medicine' or request.endpoint == 'edit_medicine' %}aria-current="page"{% endif %}>
       {{ icon('plus', 17) }} <span>Add medicine</span>
     </a>
     <a href="{{ url_for('settings') }}" class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}" {% if request.endpoint == 'settings' %}aria-current="page"{% endif %}>
@@ -59,55 +59,33 @@
 
   <div class="sidebar-foot">
     <div class="user-chip">
-      <span class="user-avatar" aria-hidden="true">A</span>
-      <div>
-        <div class="user-name">Admin</div>
-        <div class="user-role">shop owner</div>
+      <span class="user-avatar" aria-hidden="true">{{ (g.user.name or '?')[:1]|upper }}</span>
+      <div class="user-id">
+        <div class="user-name">{{ g.user.name }}</div>
+        <div class="user-role" title="{{ g.user.email }}">{{ g.user.email }}</div>
       </div>
-      <a href="{{ url_for('logout') }}" class="logout-btn" title="Log out" aria-label="Log out">{{ icon('logout', 17) }}</a>
+      <form method="POST" action="{{ url_for('logout') }}" class="logout-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="logout-btn" title="Sign out" aria-label="Sign out">{{ icon('logout', 17) }}</button>
+      </form>
     </div>
   </div>
 </aside>
 
 <main class="main">
   <header class="topbar">
-    <button type="button" class="hamburger" onclick="openSidebar()" aria-label="Open menu">{{ icon('menu', 19) }}</button>
+    <button type="button" class="hamburger" data-sidebar-open aria-label="Open menu">{{ icon('menu', 19) }}</button>
     <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
     <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
   </header>
 
   <div class="content">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <div class="flash-messages" role="status">
-          {% for cat, msg in messages %}
-            <div class="flash {{ cat }}">
-              {{ icon('check-circle', 17) if cat == 'success' else icon('alert-circle', 17) }}
-              <span>{{ msg }}</span>
-            </div>
-          {% endfor %}
-        </div>
-      {% endif %}
-    {% endwith %}
+    {% include "_flash.html" %}
     {% block content %}{% endblock %}
   </div>
 </main>
 
-<script>
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.getElementById('overlay');
-  function openSidebar() {
-    sidebar.classList.add('open');
-    overlay.classList.add('active');
-    document.body.style.overflow = 'hidden';
-  }
-  function closeSidebar() {
-    sidebar.classList.remove('open');
-    overlay.classList.remove('active');
-    document.body.style.overflow = '';
-  }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
-</script>
+<script src="{{ url_for('static', filename='medstock.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

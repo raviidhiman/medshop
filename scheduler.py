@@ -1,28 +1,26 @@
-
-
+import logging
+import os
 import threading
 import time
-import logging
-from datetime import datetime, date
-import os
+from datetime import datetime, timedelta
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s [SCHEDULER] %(message)s')
 log = logging.getLogger('scheduler')
 
-# ── CONFIGURATION ──────────────────────────────────────────
-# What time to send the daily alert (24-hour format)
-ALERT_HOUR   = int(os.environ.get('ALERT_HOUR',   9))   # 9 = 9:00 AM
-ALERT_MINUTE = int(os.environ.get('ALERT_MINUTE', 0))   # 0 = :00
+# Default alert time for accounts that have not chosen their own (24-hour clock).
+ALERT_HOUR   = int(os.environ.get('ALERT_HOUR', 9) or 9)
+ALERT_MINUTE = int(os.environ.get('ALERT_MINUTE', 0) or 0)
 
-# How often the scheduler wakes up to check if it's time (seconds)
-CHECK_INTERVAL = 60   # check every 60 seconds
+# How often the scheduler wakes up to check whether any account is due.
+CHECK_INTERVAL = 60
+# If a check is missed (deploy, slow tick), still send within this many minutes.
+CATCH_UP_MINUTES = 15
 
 
 class DailyAlertScheduler:
     def __init__(self):
-        self.thread       = None
-        self.running      = False
-        self.last_sent    = None   # tracks date of last sent email (avoid duplicates)
+        self.thread  = None
+        self.running = False
 
     def start(self, app):
         """Start the background scheduler thread."""
@@ -32,67 +30,67 @@ class DailyAlertScheduler:
         self.thread  = threading.Thread(
             target=self._run_loop,
             args=(app,),
-            daemon=True   # daemon=True means thread dies when main app dies
+            daemon=True,
         )
         self.thread.start()
-        log.info(f"Scheduler started — daily alerts at {ALERT_HOUR:02d}:{ALERT_MINUTE:02d}")
+        log.info("Scheduler started — default alert time %02d:%02d", ALERT_HOUR, ALERT_MINUTE)
 
     def stop(self):
         self.running = False
         log.info("Scheduler stopped.")
 
     def _run_loop(self, app):
-        """Main loop — runs forever in background thread."""
         while self.running:
             try:
-                now   = datetime.now()
-                today = date.today()
-
-                # Check if it's alert time AND we haven't sent today
-                is_alert_time = (now.hour == ALERT_HOUR and now.minute == ALERT_MINUTE)
-                already_sent  = (self.last_sent == today)
-
-                if is_alert_time and not already_sent:
-                    log.info("Alert time reached — checking inventory...")
-                    with app.app_context():
-                        self._send_scheduled_alert()
-                    self.last_sent = today
-                    log.info(f"Next alert scheduled for tomorrow at {ALERT_HOUR:02d}:{ALERT_MINUTE:02d}")
-
+                with app.app_context():
+                    self._tick(datetime.now())
             except Exception as e:
-                log.error(f"Scheduler error: {e}")
-
+                log.error("Scheduler error: %s", e)
             time.sleep(CHECK_INTERVAL)
 
-    def _send_scheduled_alert(self):
-        """Check inventory and send email if needed."""
+    def _tick(self, now):
+        """Send the daily digest to every account whose alert time has arrived."""
         from database import get_db
-        from notifier import send_alert_email, get_alerts, GMAIL_ADDRESS, GMAIL_PASSWORD
 
-        # Don't attempt if email is not configured
-        if GMAIL_ADDRESS == 'your_gmail@gmail.com' or GMAIL_PASSWORD == 'your_app_password_here':
-            log.warning("Email not configured — skipping scheduled alert.")
-            log.warning("    Configure Gmail on the Email alerts page.")
-            return
+        db = get_db()
+        today = now.date().isoformat()
+        for user in db.users.find({'email_verified': True}):
+            try:
+                cfg = user.get('alert_settings') or {}
+                if cfg.get('last_alert_date') == today:
+                    continue
+                hour = int(cfg.get('alert_hour', ALERT_HOUR))
+                minute = int(cfg.get('alert_minute', ALERT_MINUTE))
+                if not (0 <= hour <= 23 and 0 <= minute <= 59):
+                    continue
+                scheduled = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+                if not (scheduled <= now < scheduled + timedelta(minutes=CATCH_UP_MINUTES)):
+                    continue
+                self._send_for_user(db, user, today)
+            except Exception as e:
+                log.error("Scheduler error for one account: %s", e)
 
-        db     = get_db()
-        alerts = get_alerts(db)
+    def _send_for_user(self, db, user, today):
+        from notifier import get_alerts, send_alert_email, mask_email
 
+        label = mask_email(user.get('email'))
+        alerts = get_alerts(db, user['_id'])
         if not alerts['has_alerts']:
-            log.info("Inventory healthy — no alert email needed today.")
+            db.users.update_one({'_id': user['_id']}, {'$set': {'alert_settings.last_alert_date': today}})
+            log.info("Inventory healthy for %s — no alert email needed today.", label)
             return
-
-        # Log what was found
-        log.info(f"   Found: {len(alerts['expired'])} expired, "
-                 f"{len(alerts['out_of_stock'])} out of stock, "
-                 f"{len(alerts['low_stock'])} low stock, "
-                 f"{len(alerts['expiring_soon'])} expiring soon")
-
-        result = send_alert_email(db)
+        log.info(
+            "Sending daily digest to %s: %d expired, %d out of stock, %d low stock, %d expiring soon",
+            label, len(alerts['expired']), len(alerts['out_of_stock']),
+            len(alerts['low_stock']), len(alerts['expiring_soon']),
+        )
+        result = send_alert_email(db, user, alerts=alerts)
+        # Mark the day either way so a failing mailbox is not hammered every minute.
+        db.users.update_one({'_id': user['_id']}, {'$set': {'alert_settings.last_alert_date': today}})
         if result['sent']:
-            log.info(f"Alert email sent: {result['message']}")
+            log.info("Daily digest sent to %s", label)
         else:
-            log.error(f"Failed to send alert: {result['message']}")
+            log.warning("Daily digest not sent to %s: %s", label, result['message'])
 
 
 # Global scheduler instance
