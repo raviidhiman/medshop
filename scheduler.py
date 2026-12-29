@@ -35,7 +35,7 @@ class DailyAlertScheduler:
             daemon=True   # daemon=True means thread dies when main app dies
         )
         self.thread.start()
-        log.info(f"✅ Scheduler started — daily alerts at {ALERT_HOUR:02d}:{ALERT_MINUTE:02d}")
+        log.info(f"Scheduler started — daily alerts at {ALERT_HOUR:02d}:{ALERT_MINUTE:02d}")
 
     def stop(self):
         self.running = False
@@ -53,11 +53,11 @@ class DailyAlertScheduler:
                 already_sent  = (self.last_sent == today)
 
                 if is_alert_time and not already_sent:
-                    log.info("⏰ Alert time reached — checking inventory...")
+                    log.info("Alert time reached — checking inventory...")
                     with app.app_context():
                         self._send_scheduled_alert()
                     self.last_sent = today
-                    log.info(f"✅ Next alert scheduled for tomorrow at {ALERT_HOUR:02d}:{ALERT_MINUTE:02d}")
+                    log.info(f"Next alert scheduled for tomorrow at {ALERT_HOUR:02d}:{ALERT_MINUTE:02d}")
 
             except Exception as e:
                 log.error(f"Scheduler error: {e}")
@@ -71,15 +71,15 @@ class DailyAlertScheduler:
 
         # Don't attempt if email is not configured
         if GMAIL_ADDRESS == 'your_gmail@gmail.com' or GMAIL_PASSWORD == 'your_app_password_here':
-            log.warning("⚠️  Email not configured — skipping scheduled alert.")
-            log.warning("    Go to Email Alerts page in your app to configure Gmail.")
+            log.warning("Email not configured — skipping scheduled alert.")
+            log.warning("    Configure Gmail on the Email alerts page.")
             return
 
         db     = get_db()
         alerts = get_alerts(db)
 
         if not alerts['has_alerts']:
-            log.info("✅ Inventory healthy — no alert email needed today.")
+            log.info("Inventory healthy — no alert email needed today.")
             return
 
         # Log what was found
@@ -90,9 +90,9 @@ class DailyAlertScheduler:
 
         result = send_alert_email(db)
         if result['sent']:
-            log.info(f"📧 Alert email sent successfully! → {result['message']}")
+            log.info(f"Alert email sent: {result['message']}")
         else:
-            log.error(f"❌ Failed to send alert: {result['message']}")
+            log.error(f"Failed to send alert: {result['message']}")
 
 
 # Global scheduler instance

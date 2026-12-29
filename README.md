@@ -1,4 +1,4 @@
-# 💊 MedStock Pro (MedShop)
+# MedStock Pro (MedShop)
 
 A pharmacy inventory web app. It tracks medicines, shows what is expired, expiring soon, low or out of stock, and sends an automatic daily email alert so nothing goes unnoticed.
 
@@ -15,7 +15,7 @@ A pharmacy inventory web app. It tracks medicines, shows what is expired, expiri
 - **Email alerts:** a styled HTML email listing out-of-stock, expired, low-stock and expiring-soon medicines
 - **Automatic daily alert** sent by a background scheduler at a configurable time
 - **Settings page** to configure the Gmail account, recipient and alert time
-- **Responsive dark UI:** sidebar navigation, tables on desktop, cards on mobile
+- **Responsive apothecary-ledger UI:** pine sidebar, chalk-paper ledger figures, inline line icons, tables on desktop and cards on mobile (`static/medstock.css` + `templates/_icons.html`)
 
 ---
 
@@ -40,8 +40,9 @@ A pharmacy inventory web app. It tracks medicines, shows what is expired, expiri
 | `database.py` | MongoDB connection (`get_db`, `init_db`) |
 | `notifier.py` | Finds items needing attention, builds and sends the alert email |
 | `scheduler.py` | Daily alert thread with a "last sent" guard to prevent duplicates |
-| `templates/` | Jinja2 pages: `base`, `login`, `dashboard`, `medicines`, `add_medicine`, `settings` |
-| `Procfile` | Start command for hosting platforms (`python app.py`) |
+| `templates/` | Jinja2 pages: `base`, `login`, `dashboard`, `medicines`, `add_medicine`, `settings`, plus `_icons.html` (inline SVG icon macro) |
+| `static/medstock.css` | All UI styling — colours, typography, layout, responsive rules |
+| `Procfile` / `render.yaml` | Start command and Render Blueprint for hosting (`python app.py`) |
 
 ### Data model (`medicines` collection)
 

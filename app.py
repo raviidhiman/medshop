@@ -30,7 +30,7 @@ def login():
             session['logged_in'] = True
             session['username'] = username
             return redirect(url_for('dashboard'))
-        flash('Invalid credentials. Try admin / admin123', 'error')
+        flash('Invalid username or password. Check the details and try again.', 'error')
     return render_template('login.html')
 
 
@@ -79,22 +79,27 @@ def settings():
         alert_hour   = request.form.get('alert_hour', '9').strip()
         alert_minute = request.form.get('alert_minute', '0').strip()
         if gmail and password and notify:
+            try:
+                hour   = int(alert_hour or 9)
+                minute = int(alert_minute or 0)
+                if not (0 <= hour <= 23 and 0 <= minute <= 59):
+                    raise ValueError
+            except ValueError:
+                flash('Alert hour must be between 0 and 23, and minute between 0 and 59.', 'error')
+                return redirect(url_for('settings'))
             os.environ['GMAIL_ADDRESS']  = gmail
             os.environ['GMAIL_PASSWORD'] = password
             os.environ['NOTIFY_EMAIL']   = notify
             notifier.GMAIL_ADDRESS  = gmail
             notifier.GMAIL_PASSWORD = password
             notifier.NOTIFY_EMAIL   = notify
-            try:
-                sched.ALERT_HOUR   = int(alert_hour)
-                sched.ALERT_MINUTE = int(alert_minute)
-                os.environ['ALERT_HOUR']   = alert_hour
-                os.environ['ALERT_MINUTE'] = alert_minute
-            except ValueError:
-                pass
-            flash(f'Settings saved! Daily alerts at {alert_hour}:{alert_minute.zfill(2)} ✅', 'success')
+            sched.ALERT_HOUR   = hour
+            sched.ALERT_MINUTE = minute
+            os.environ['ALERT_HOUR']   = str(hour)
+            os.environ['ALERT_MINUTE'] = str(minute)
+            flash(f'Settings saved. Daily alerts are scheduled for {hour:02d}:{minute:02d}.', 'success')
         else:
-            flash('Please fill in all three fields.', 'error')
+            flash('Please fill in the sender address, app password and recipient address.', 'error')
         return redirect(url_for('settings'))
     return render_template('settings.html',
         gmail=notifier.GMAIL_ADDRESS,

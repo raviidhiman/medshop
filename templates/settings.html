@@ -1,220 +1,173 @@
 {% extends "base.html" %}
-{% block title %}Email Settings — MedStock Pro{% endblock %}
-{% block page_title %}Email & Alert Settings{% endblock %}
+{% from "_icons.html" import icon %}
+{% block title %}Email settings — MedStock Pro{% endblock %}
+{% block page_title %}Email &amp; alert settings{% endblock %}
+
 {% block topbar_actions %}
-<a href="{{ url_for('dashboard') }}" class="btn btn-secondary btn-sm">← Dashboard</a>
+<a href="{{ url_for('dashboard') }}" class="btn btn-secondary btn-sm">{{ icon('arrow-left', 15) }} Dashboard</a>
 {% endblock %}
 
 {% block content %}
-<div style="max-width:640px; margin:0 auto;">
+<div class="narrow">
 
-  <!-- Auto Alert Status Banner -->
-  <div style="background:rgba(61,214,245,0.06);border:1px solid rgba(61,214,245,0.2);
-              border-radius:var(--radius);padding:16px 20px;margin-bottom:16px;
-              display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-    <div style="width:10px;height:10px;border-radius:50%;background:var(--accent2);
-                box-shadow:0 0 8px var(--accent2);flex-shrink:0;animation:pulse 2s infinite;"></div>
-    <div style="flex:1;">
-      <strong style="color:var(--accent2);font-size:0.9rem;">🤖 Auto Alert Scheduler is Running</strong>
-      <p style="font-size:0.78rem;color:var(--text2);margin-top:3px;">
-        Checks inventory every day at <strong style="color:var(--accent);">{{ alert_hour }}:{{ '%02d'|format(alert_minute) }} AM</strong>
-        and sends email automatically if issues are found.
-      </p>
+  <!-- Scheduler status -->
+  <div class="scheduler-panel">
+    <span class="status-dot" aria-hidden="true"></span>
+    <div class="scheduler-copy">
+      <strong>Daily alert is scheduled</strong>
+      <p>The scheduler checks inventory every day at <strong>{{ '%02d:%02d'|format(alert_hour, alert_minute) }}</strong> (24-hour, server time) and emails you only when something needs attention.</p>
     </div>
     <form method="POST" action="{{ url_for('send_alert') }}">
-      <button type="submit" class="btn btn-secondary btn-sm" style="flex-shrink:0;">
-        📧 Send Now
-      </button>
+      <button type="submit" class="btn btn-secondary btn-sm">{{ icon('send', 14) }} Send now</button>
     </form>
   </div>
-  <style>
-    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
-  </style>
 
-  <!-- Gmail Settings -->
-  <div class="card" style="margin-bottom:16px;">
+  <!-- Gmail configuration -->
+  <section class="card" aria-labelledby="gmail-heading">
     <div class="card-header">
-      <span class="card-title">📧 Gmail Configuration</span>
+      <span class="card-title" id="gmail-heading">{{ icon('mail', 17) }} Gmail configuration</span>
     </div>
     <div class="card-body">
       <form method="POST" action="{{ url_for('settings') }}">
         <div class="form-grid">
-
           <div class="form-group full">
-            <label>Your Gmail Address (sender)</label>
-            <input type="email" name="gmail"
-                   value="{{ gmail if gmail != 'your_gmail@gmail.com' else '' }}"
-                   placeholder="yourshop@gmail.com" required>
+            <label for="gmail">Sender Gmail address</label>
+            <input type="email" id="gmail" name="gmail" value="{{ gmail if gmail != 'your_gmail@gmail.com' else '' }}" placeholder="yourshop@gmail.com" autocomplete="off" required>
           </div>
 
           <div class="form-group full">
-            <label>Gmail App Password</label>
-            <input type="password" name="password"
-                   placeholder="xxxx xxxx xxxx xxxx (16 characters)" required>
-            <span style="font-size:0.73rem;color:var(--text3);margin-top:3px;">
-              ⚠️ NOT your Gmail login password — see instructions below.
-            </span>
+            <label for="gmail-password">Gmail app password</label>
+            <input type="password" id="gmail-password" name="password" placeholder="16-character app password" autocomplete="new-password" required>
+            <span class="field-hint">Not your regular Gmail password — see the steps below to create an app password.</span>
           </div>
 
           <div class="form-group full">
-            <label>Send Alerts To (recipient email)</label>
-            <input type="email" name="notify_email"
-                   value="{{ notify }}"
-                   placeholder="ravidhiman8673@gmail.com" required>
+            <label for="notify-email">Send alerts to</label>
+            <input type="email" id="notify-email" name="notify_email" value="{{ notify }}" placeholder="owner@yourshop.com" autocomplete="off" required>
+            <span class="field-hint">Recipient inbox for daily alerts and manual reports.</span>
           </div>
 
           <div class="form-group">
-            <label>Daily Alert Hour (0–23)</label>
-            <input type="number" name="alert_hour"
-                   value="{{ alert_hour }}" min="0" max="23"
-                   inputmode="numeric">
-            <span style="font-size:0.73rem;color:var(--text3);margin-top:3px;">
-              e.g. 9 = 9:00 AM, 18 = 6:00 PM
-            </span>
+            <label for="alert-hour">Alert hour (0–23)</label>
+            <input type="number" id="alert-hour" name="alert_hour" value="{{ alert_hour }}" min="0" max="23" inputmode="numeric">
+            <span class="field-hint">24-hour clock, e.g. 9 is 09:00 and 18 is 18:00.</span>
           </div>
 
           <div class="form-group">
-            <label>Daily Alert Minute (0–59)</label>
-            <input type="number" name="alert_minute"
-                   value="{{ alert_minute }}" min="0" max="59"
-                   inputmode="numeric">
-            <span style="font-size:0.73rem;color:var(--text3);margin-top:3px;">
-              e.g. 0 = :00, 30 = :30
-            </span>
+            <label for="alert-minute">Alert minute (0–59)</label>
+            <input type="number" id="alert-minute" name="alert_minute" value="{{ alert_minute }}" min="0" max="59" inputmode="numeric">
+            <span class="field-hint">e.g. 0 for :00, 30 for :30.</span>
           </div>
-
         </div>
 
-        <div style="display:flex;gap:10px;margin-top:18px;padding-top:16px;
-                    border-top:1px solid var(--border);flex-wrap:wrap;">
-          <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">
-            💾 Save Settings
-          </button>
-          <form method="POST" action="{{ url_for('send_alert') }}" style="flex:1;">
-            <button type="submit" class="btn btn-secondary btn-full">
-              📧 Send Test Alert Now
-            </button>
-          </form>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">{{ icon('save', 16) }} Save settings</button>
         </div>
       </form>
     </div>
-  </div>
+    <div class="card-foot">
+      <p class="field-hint" style="margin-top: 0;">Values saved here apply to this running server. On Render, add the same values as environment variables so they survive a redeploy — see the note at the bottom of this page.</p>
+    </div>
+  </section>
 
-  <!-- How Auto Alert Works -->
-  <div class="card" style="margin-bottom:16px;">
+  <!-- How alerts work -->
+  <section class="card" style="margin-top: 16px;" aria-labelledby="how-heading">
     <div class="card-header">
-      <span class="card-title">🤖 How Automatic Alerts Work</span>
+      <span class="card-title" id="how-heading">{{ icon('clock', 17) }} How automatic alerts work</span>
     </div>
     <div class="card-body">
-      <div style="display:flex;flex-direction:column;gap:12px;">
-        <div style="display:flex;gap:12px;align-items:flex-start;">
-          <span style="background:var(--accent);color:var(--bg);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">1</span>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
           <div>
-            <strong style="font-size:0.88rem;">App starts → Scheduler starts automatically</strong>
-            <p style="font-size:0.8rem;color:var(--text2);margin-top:3px;">Every time your app runs (locally or on Render), the background scheduler starts in a separate thread.</p>
+            <strong>The scheduler starts with the app</strong>
+            <p>A background thread starts when the app launches, whether you run it locally or on Render.</p>
           </div>
         </div>
-        <div style="display:flex;gap:12px;align-items:flex-start;">
-          <span style="background:var(--accent);color:var(--bg);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">2</span>
+        <div class="step">
+          <span class="step-num">2</span>
           <div>
-            <strong style="font-size:0.88rem;">Every day at your chosen time</strong>
-            <p style="font-size:0.8rem;color:var(--text2);margin-top:3px;">The scheduler wakes up and scans your MongoDB inventory for expired, out-of-stock, low stock, and expiring soon medicines.</p>
+            <strong>At your chosen time it scans the inventory</strong>
+            <p>Every 60 seconds the thread checks the clock. When the alert time arrives, it queries MongoDB for expired, out-of-stock, low-stock and expiring-soon medicines.</p>
           </div>
         </div>
-        <div style="display:flex;gap:12px;align-items:flex-start;">
-          <span style="background:var(--accent);color:var(--bg);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">3</span>
+        <div class="step">
+          <span class="step-num">3</span>
           <div>
-            <strong style="font-size:0.88rem;">Sends email only if issues found</strong>
-            <p style="font-size:0.8rem;color:var(--text2);margin-top:3px;">If everything is healthy, no email is sent. If problems exist, a detailed alert email is sent to your inbox automatically.</p>
+            <strong>It emails only when something needs attention</strong>
+            <p>If every medicine is healthy, no email is sent. When issues are found, a single digest lists each group in its own table.</p>
           </div>
         </div>
-        <div style="display:flex;gap:12px;align-items:flex-start;">
-          <span style="background:var(--accent);color:var(--bg);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">4</span>
+        <div class="step">
+          <span class="step-num">4</span>
           <div>
-            <strong style="font-size:0.88rem;">One email per day maximum</strong>
-            <p style="font-size:0.8rem;color:var(--text2);margin-top:3px;">The scheduler tracks when it last sent and will never send duplicate emails on the same day.</p>
-          </div>
-        </div>
-
-        <!-- Alert conditions -->
-        <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:14px;margin-top:4px;">
-          <p style="font-size:0.8rem;font-weight:600;margin-bottom:10px;color:var(--text);">Triggers an email when:</p>
-          <div style="display:flex;flex-direction:column;gap:7px;">
-            <div style="display:flex;align-items:center;gap:10px;font-size:0.82rem;">
-              <span>❌</span><span style="color:var(--text2);">Any medicine has <strong style="color:var(--danger);">quantity = 0</strong> (out of stock)</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;font-size:0.82rem;">
-              <span>🚫</span><span style="color:var(--text2);">Any medicine's <strong style="color:var(--danger);">expiry date has passed</strong></span>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;font-size:0.82rem;">
-              <span>⚠️</span><span style="color:var(--text2);">Any medicine has <strong style="color:var(--warn);">quantity ≤ 10</strong> (low stock)</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;font-size:0.82rem;">
-              <span>⏳</span><span style="color:var(--text2);">Any medicine expires <strong style="color:var(--warn);">within 30 days</strong></span>
-            </div>
+            <strong>At most one alert email per day</strong>
+            <p>After sending, the scheduler notes the date and does not send another automatic alert until the next day. “Send now” always sends immediately if there is something to report.</p>
           </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- App Password Instructions -->
-  <div class="card">
-    <div class="card-header">
-      <span class="card-title">🔑 How to Get Gmail App Password</span>
-    </div>
-    <div class="card-body">
-      <div style="display:flex;flex-direction:column;gap:14px;">
-        <div style="display:flex;gap:12px;align-items:flex-start;">
-          <span style="background:var(--surface3);color:var(--text);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">1</span>
-          <div>
-            <strong style="font-size:0.88rem;">Enable 2-Step Verification</strong>
-            <p style="font-size:0.8rem;color:var(--text2);margin-top:3px;">
-              Go to <a href="https://myaccount.google.com/security" target="_blank" style="color:var(--accent);">myaccount.google.com/security</a> → Turn on 2-Step Verification
-            </p>
-          </div>
-        </div>
-        <div style="display:flex;gap:12px;align-items:flex-start;">
-          <span style="background:var(--surface3);color:var(--text);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">2</span>
-          <div>
-            <strong style="font-size:0.88rem;">Open App Passwords page</strong>
-            <p style="font-size:0.8rem;color:var(--text2);margin-top:3px;">
-              Go to <a href="https://myaccount.google.com/apppasswords" target="_blank" style="color:var(--accent);">myaccount.google.com/apppasswords</a>
-            </p>
-          </div>
-        </div>
-        <div style="display:flex;gap:12px;align-items:flex-start;">
-          <span style="background:var(--surface3);color:var(--text);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">3</span>
-          <div>
-            <strong style="font-size:0.88rem;">Create password for MedStock</strong>
-            <p style="font-size:0.8rem;color:var(--text2);margin-top:3px;">Type <strong>MedStock</strong> in the app name box → click <strong>Create</strong></p>
-          </div>
-        </div>
-        <div style="display:flex;gap:12px;align-items:flex-start;">
-          <span style="background:var(--surface3);color:var(--text);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">4</span>
-          <div>
-            <strong style="font-size:0.88rem;">Copy the 16-character password</strong>
-            <p style="font-size:0.8rem;color:var(--text2);margin-top:3px;">
-              Looks like: <code style="background:var(--surface2);padding:2px 8px;border-radius:4px;color:var(--accent);font-size:0.85rem;">abcd efgh ijkl mnop</code>
-              — paste this above.
-            </p>
-          </div>
-        </div>
-        <div style="background:rgba(61,214,245,0.06);border:1px solid rgba(61,214,245,0.15);
-                    border-radius:var(--radius-sm);padding:12px 14px;">
-          <p style="font-size:0.8rem;color:var(--text2);line-height:1.6;">
-            💡 <strong style="color:var(--accent);">For Render deployment</strong> — add these in
-            Render → Environment tab so they persist after redeploy:<br>
-            <code style="color:var(--accent2);font-size:0.78rem;">GMAIL_ADDRESS</code> &nbsp;
-            <code style="color:var(--accent2);font-size:0.78rem;">GMAIL_PASSWORD</code> &nbsp;
-            <code style="color:var(--accent2);font-size:0.78rem;">NOTIFY_EMAIL</code> &nbsp;
-            <code style="color:var(--accent2);font-size:0.78rem;">ALERT_HOUR</code> &nbsp;
-            <code style="color:var(--accent2);font-size:0.78rem;">ALERT_MINUTE</code>
-          </p>
+      <div class="callout">
+        <strong>An email is triggered when</strong>
+        <div class="rule-list" style="margin-top: 10px;">
+          <div class="rule-item is-danger">{{ icon('package', 15) }} <span>Any medicine has <strong>quantity = 0</strong> — out of stock</span></div>
+          <div class="rule-item is-danger">{{ icon('expired', 15) }} <span>Any medicine’s <strong>expiry date has passed</strong></span></div>
+          <div class="rule-item is-warn">{{ icon('alert', 15) }} <span>Any medicine has <strong>quantity of 10 or fewer</strong> — low stock (with stock remaining)</span></div>
+          <div class="rule-item is-warn">{{ icon('clock', 15) }} <span>Any medicine <strong>expires within 30 days</strong></span></div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
+
+  <!-- Gmail app password guide -->
+  <section class="card" style="margin-top: 16px;" aria-labelledby="guide-heading">
+    <div class="card-header">
+      <span class="card-title" id="guide-heading">{{ icon('key', 17) }} How to get a Gmail app password</span>
+    </div>
+    <div class="card-body">
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <div>
+            <strong>Enable 2-Step Verification</strong>
+            <p>Open <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer">myaccount.google.com/security</a> and turn on 2-Step Verification.</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <div>
+            <strong>Open the App Passwords page</strong>
+            <p>Go to <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords</a>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <div>
+            <strong>Create a password for MedStock</strong>
+            <p>Type <strong>MedStock</strong> in the app name box, then select <strong>Create</strong>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">4</span>
+          <div>
+            <strong>Copy the 16-character password</strong>
+            <p>It looks like <code>abcd efgh ijkl mnop</code>. Paste it into the app password field above.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>For Render deployment</strong> — add these in the Render dashboard under Environment so they persist after a redeploy:
+        <div class="code-list">
+          <code>GMAIL_ADDRESS</code>
+          <code>GMAIL_PASSWORD</code>
+          <code>NOTIFY_EMAIL</code>
+          <code>ALERT_HOUR</code>
+          <code>ALERT_MINUTE</code>
+        </div>
+      </div>
+    </div>
+  </section>
 
 </div>
 {% endblock %}
